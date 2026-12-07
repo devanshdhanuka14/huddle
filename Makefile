@@ -4,8 +4,9 @@ export
 
 COMPOSE    := docker compose -f deploy/compose.yaml
 MIGRATIONS := server/migrations
+CAP        ?= 1000000
 
-.PHONY: dev-deps dev-deps-down db-reset psql redis-cli migrate migrate-down migrate-status
+.PHONY: dev-deps dev-deps-down db-reset psql redis-cli migrate migrate-down migrate-status invite
 
 # Start Postgres + Redis for daily development; waits until both are healthy.
 dev-deps:
@@ -40,3 +41,7 @@ migrate-down:
 # Show which migrations have run.
 migrate-status:
 	goose -dir $(MIGRATIONS) postgres "$(DATABASE_URL)" status
+
+# Create an invite code and print it once. Usage: make invite LABEL=riya [CAP=1000000]
+invite:
+	cd server && go run ./cmd/admin -label "$(LABEL)" -cap "$(CAP)"
