@@ -32,3 +32,20 @@ func (q *Queries) CreateAccessToken(ctx context.Context, arg CreateAccessTokenPa
 	)
 	return err
 }
+
+const getActiveAccessToken = `-- name: GetActiveAccessToken :one
+SELECT run_id, role FROM access_tokens
+WHERE token_hash = $1 AND revoked_at IS NULL
+`
+
+type GetActiveAccessTokenRow struct {
+	RunID uuid.UUID
+	Role  string
+}
+
+func (q *Queries) GetActiveAccessToken(ctx context.Context, tokenHash []byte) (GetActiveAccessTokenRow, error) {
+	row := q.db.QueryRow(ctx, getActiveAccessToken, tokenHash)
+	var i GetActiveAccessTokenRow
+	err := row.Scan(&i.RunID, &i.Role)
+	return i, err
+}

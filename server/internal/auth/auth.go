@@ -18,6 +18,13 @@ const (
 	RoleViewer = "viewer"
 )
 
+// RoleAtLeast reports whether role is at least as strong as min (viewer < editor < owner).
+func RoleAtLeast(role, min string) bool {
+	rank := map[string]int{RoleViewer: 1, RoleEditor: 2, RoleOwner: 3}
+	return rank[role] >= rank[min] && rank[role] > 0
+}
+
+
 // NewInviteCode returns a random, unguessable invite code like "inv_7KQ2…".
 func NewInviteCode() string {
 	return "inv_" + rand.Text()

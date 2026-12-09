@@ -8,3 +8,7 @@ RETURNING *;
 -- name: GetRunByClientRequestID :one
 SELECT * FROM runs
 WHERE client_request_id = $1;
+
+-- name: GetRun :one
+SELECT * FROM runs
+WHERE id = $1;

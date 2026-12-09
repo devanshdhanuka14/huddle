@@ -10,6 +10,11 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/devanshdhanuka14/huddle/server/internal/runs"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/devanshdhanuka14/huddle/server/internal/auth"
+	"github.com/devanshdhanuka14/huddle/server/internal/store/db"
 )
 
 type createRunRequest struct {
@@ -94,5 +99,42 @@ func (s *Server) createRun(w http.ResponseWriter, r *http.Request) {
 			Editor: "/r/" + id + "#k=" + res.Tokens.Editor,
 			Viewer: "/r/" + id + "#k=" + res.Tokens.Viewer,
 		},
+	})
+}
+
+type getRunResponse struct {
+	Run  runJSON `json:"run"`
+	Role string  `json:"role"` // the caller's role, so the UI knows which buttons to show
+}
+
+func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
+	runID, ok := parseRunID(w, r)
+	if !ok {
+		return
+	}
+	role, ok := s.authorize(w, r, runID, auth.RoleViewer)
+	if !ok {
+		return
+	}
+
+	run, err := db.New(s.pool).GetRun(r.Context(), runID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "run_not_found", "run not found")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "something went wrong")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, getRunResponse{
+		Run: runJSON{
+			ID:        run.ID,
+			Status:    run.Status,
+			Goal:      run.Goal,
+			LastSeq:   run.LastSeq,
+			CreatedAt: run.CreatedAt.Time,
+		},
+		Role: role,
 	})
 }

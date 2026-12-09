@@ -59,6 +59,33 @@ func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, erro
 	return i, err
 }
 
+const getRun = `-- name: GetRun :one
+SELECT id, status, goal, limits, model, prompt_version, parent_run_id, fork_seq, lineage_depth, last_seq, invite_code_id, client_request_id, created_at, updated_at FROM runs
+WHERE id = $1
+`
+
+func (q *Queries) GetRun(ctx context.Context, id uuid.UUID) (Run, error) {
+	row := q.db.QueryRow(ctx, getRun, id)
+	var i Run
+	err := row.Scan(
+		&i.ID,
+		&i.Status,
+		&i.Goal,
+		&i.Limits,
+		&i.Model,
+		&i.PromptVersion,
+		&i.ParentRunID,
+		&i.ForkSeq,
+		&i.LineageDepth,
+		&i.LastSeq,
+		&i.InviteCodeID,
+		&i.ClientRequestID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getRunByClientRequestID = `-- name: GetRunByClientRequestID :one
 SELECT id, status, goal, limits, model, prompt_version, parent_run_id, fork_seq, lineage_depth, last_seq, invite_code_id, client_request_id, created_at, updated_at FROM runs
 WHERE client_request_id = $1

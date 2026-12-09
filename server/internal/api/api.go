@@ -23,6 +23,7 @@ func New(pool *pgxpool.Pool, tokenSecret []byte) *Server {
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/runs", s.createRun)
+	mux.HandleFunc("GET /api/v1/runs/{id}", s.getRun)
 	return mux
 }
 
