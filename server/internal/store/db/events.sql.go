@@ -62,3 +62,44 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) (Event
 	)
 	return i, err
 }
+
+const listEventsAfter = `-- name: ListEventsAfter :many
+SELECT run_id, seq, type, schema_version, actor, payload, created_at FROM events
+WHERE run_id = $1 AND seq > $2
+ORDER BY seq
+LIMIT $3
+`
+
+type ListEventsAfterParams struct {
+	RunID uuid.UUID
+	Seq   int64
+	Limit int32
+}
+
+func (q *Queries) ListEventsAfter(ctx context.Context, arg ListEventsAfterParams) ([]Event, error) {
+	rows, err := q.db.Query(ctx, listEventsAfter, arg.RunID, arg.Seq, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Event
+	for rows.Next() {
+		var i Event
+		if err := rows.Scan(
+			&i.RunID,
+			&i.Seq,
+			&i.Type,
+			&i.SchemaVersion,
+			&i.Actor,
+			&i.Payload,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

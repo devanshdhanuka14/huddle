@@ -11,3 +11,9 @@ RETURNING last_seq;
 INSERT INTO events (run_id, seq, type, actor, payload)
 VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
+
+-- name: ListEventsAfter :many
+SELECT * FROM events
+WHERE run_id = $1 AND seq > $2
+ORDER BY seq
+LIMIT $3;
