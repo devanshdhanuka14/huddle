@@ -32,3 +32,22 @@ func (q *Queries) CreateInviteCode(ctx context.Context, arg CreateInviteCodePara
 	)
 	return err
 }
+
+const getInviteCodeByHash = `-- name: GetInviteCodeByHash :one
+SELECT id, code_hash, label, daily_token_cap, created_at, disabled_at FROM invite_codes
+WHERE code_hash = $1
+`
+
+func (q *Queries) GetInviteCodeByHash(ctx context.Context, codeHash []byte) (InviteCode, error) {
+	row := q.db.QueryRow(ctx, getInviteCodeByHash, codeHash)
+	var i InviteCode
+	err := row.Scan(
+		&i.ID,
+		&i.CodeHash,
+		&i.Label,
+		&i.DailyTokenCap,
+		&i.CreatedAt,
+		&i.DisabledAt,
+	)
+	return i, err
+}

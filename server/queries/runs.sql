@@ -1,0 +1,10 @@
+-- name: CreateRun :one
+-- Returns no row if client_request_id already exists (a retry); the caller then uses GetRunByClientRequestID.
+INSERT INTO runs (id, status, goal, limits, model, prompt_version, invite_code_id, client_request_id)
+VALUES ($1, 'running', $2, $3, $4, $5, $6, $7)
+ON CONFLICT (client_request_id) DO NOTHING
+RETURNING *;
+
+-- name: GetRunByClientRequestID :one
+SELECT * FROM runs
+WHERE client_request_id = $1;
