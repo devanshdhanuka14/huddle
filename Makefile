@@ -6,7 +6,7 @@ COMPOSE    := docker compose -f deploy/compose.yaml
 MIGRATIONS := server/migrations
 CAP        ?= 1000000
 
-.PHONY: dev-deps dev-deps-down db-reset psql redis-cli migrate migrate-down migrate-status invite
+.PHONY: dev-deps dev-deps-down db-reset psql redis-cli migrate migrate-down migrate-status invite run
 
 # Start Postgres + Redis for daily development; waits until both are healthy.
 dev-deps:
@@ -45,3 +45,7 @@ migrate-status:
 # Create an invite code and print it once. Usage: make invite LABEL=riya [CAP=1000000]
 invite:
 	cd server && go run ./cmd/admin -label "$(LABEL)" -cap "$(CAP)"
+
+# Run the Go server locally (needs: make dev-deps).
+run:
+	cd server && go run ./cmd/server

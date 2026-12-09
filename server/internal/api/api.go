@@ -1,0 +1,57 @@
+// server/internal/api/api.go
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Server holds what every handler needs.
+type Server struct {
+	pool        *pgxpool.Pool
+	tokenSecret []byte
+}
+
+func New(pool *pgxpool.Pool, tokenSecret []byte) *Server {
+	return &Server{pool: pool, tokenSecret: tokenSecret}
+}
+
+// Routes maps each method + path to its handler.
+func (s *Server) Routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/v1/runs", s.createRun)
+	return mux
+}
+
+// Error responses always have the same shape (plan Section 8.1):
+// {"error": {"code": "...", "message": "..."}}
+type errorBody struct {
+	Error errorDetail `json:"error"`
+}
+
+type errorDetail struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, errorBody{Error: errorDetail{Code: code, Message: message}})
+}
+
+// bearerToken reads "Authorization: Bearer <token>"; returns "" if missing.
+func bearerToken(r *http.Request) string {
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(token)
+}
