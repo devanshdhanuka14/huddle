@@ -141,3 +141,19 @@ func (q *Queries) LockRun(ctx context.Context, id uuid.UUID) (Run, error) {
 	)
 	return i, err
 }
+
+const setRunStatus = `-- name: SetRunStatus :exec
+UPDATE runs
+SET status = $2, updated_at = now()
+WHERE id = $1
+`
+
+type SetRunStatusParams struct {
+	ID     uuid.UUID
+	Status string
+}
+
+func (q *Queries) SetRunStatus(ctx context.Context, arg SetRunStatusParams) error {
+	_, err := q.db.Exec(ctx, setRunStatus, arg.ID, arg.Status)
+	return err
+}

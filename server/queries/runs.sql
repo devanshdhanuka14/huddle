@@ -18,3 +18,8 @@ WHERE id = $1;
 SELECT * FROM runs
 WHERE id = $1
 FOR UPDATE;
+
+-- name: SetRunStatus :exec
+UPDATE runs
+SET status = $2, updated_at = now()
+WHERE id = $1;

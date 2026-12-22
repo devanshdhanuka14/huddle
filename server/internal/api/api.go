@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/devanshdhanuka14/huddle/server/internal/runs"
+	
 )
 
 // Server holds what every handler needs.
@@ -26,6 +28,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/runs/{id}", s.getRun)
 	mux.HandleFunc("GET /api/v1/runs/{id}/events", s.listEvents)
 	mux.HandleFunc("POST /api/v1/runs/{id}/instructions", s.createInstruction)
+	mux.HandleFunc("POST /api/v1/runs/{id}/pause", s.changeStatus(runs.ActionPause))
+	mux.HandleFunc("POST /api/v1/runs/{id}/resume", s.changeStatus(runs.ActionResume))
+	mux.HandleFunc("POST /api/v1/runs/{id}/cancel", s.changeStatus(runs.ActionCancel))
 	return mux
 }
 
