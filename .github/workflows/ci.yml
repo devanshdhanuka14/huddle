@@ -1,0 +1,63 @@
+# .github/workflows/ci.yml
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+
+    # A real Postgres 17 for this job, like our compose.yaml but on GitHub's machine.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: huddle
+          POSTGRES_PASSWORD: huddle
+          POSTGRES_DB: huddle
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U huddle -d huddle"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+
+    env:
+      DATABASE_URL: postgres://huddle:huddle@localhost:5432/huddle?sslmode=disable
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Install goose and sqlc
+        run: |
+          go install github.com/pressly/goose/v3/cmd/goose@v3.29.0
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+
+      - name: Generated code matches the SQL
+        run: sqlc diff
+
+      - name: Migrations apply, roll back and re-apply on an empty database
+        run: |
+          goose -dir migrations postgres "$DATABASE_URL" up
+          goose -dir migrations postgres "$DATABASE_URL" reset
+          goose -dir migrations postgres "$DATABASE_URL" up
+
+      - name: Vet and build
+        run: |
+          go vet ./...
+          go build ./...
+
+      - name: Tests
+        run: go test ./...
