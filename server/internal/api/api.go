@@ -33,6 +33,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/runs/{id}/pause", s.changeStatus(runs.ActionPause))
 	mux.HandleFunc("POST /api/v1/runs/{id}/resume", s.changeStatus(runs.ActionResume))
 	mux.HandleFunc("POST /api/v1/runs/{id}/cancel", s.changeStatus(runs.ActionCancel))
+	mux.HandleFunc("GET /healthz", s.healthz)
 	return s.logRequests(mux)
 }
 
