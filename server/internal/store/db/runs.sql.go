@@ -112,3 +112,32 @@ func (q *Queries) GetRunByClientRequestID(ctx context.Context, clientRequestID u
 	)
 	return i, err
 }
+
+const lockRun = `-- name: LockRun :one
+SELECT id, status, goal, limits, model, prompt_version, parent_run_id, fork_seq, lineage_depth, last_seq, invite_code_id, client_request_id, created_at, updated_at FROM runs
+WHERE id = $1
+FOR UPDATE
+`
+
+// Reads the run and locks its row until the transaction ends.
+func (q *Queries) LockRun(ctx context.Context, id uuid.UUID) (Run, error) {
+	row := q.db.QueryRow(ctx, lockRun, id)
+	var i Run
+	err := row.Scan(
+		&i.ID,
+		&i.Status,
+		&i.Goal,
+		&i.Limits,
+		&i.Model,
+		&i.PromptVersion,
+		&i.ParentRunID,
+		&i.ForkSeq,
+		&i.LineageDepth,
+		&i.LastSeq,
+		&i.InviteCodeID,
+		&i.ClientRequestID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}

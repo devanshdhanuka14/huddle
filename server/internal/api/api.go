@@ -25,6 +25,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/runs", s.createRun)
 	mux.HandleFunc("GET /api/v1/runs/{id}", s.getRun)
 	mux.HandleFunc("GET /api/v1/runs/{id}/events", s.listEvents)
+	mux.HandleFunc("POST /api/v1/runs/{id}/instructions", s.createInstruction)
 	return mux
 }
 

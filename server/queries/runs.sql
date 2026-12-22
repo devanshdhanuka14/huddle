@@ -12,3 +12,9 @@ WHERE client_request_id = $1;
 -- name: GetRun :one
 SELECT * FROM runs
 WHERE id = $1;
+
+-- name: LockRun :one
+-- Reads the run and locks its row until the transaction ends.
+SELECT * FROM runs
+WHERE id = $1
+FOR UPDATE;

@@ -28,6 +28,23 @@ func (q *Queries) BumpRunSeq(ctx context.Context, id uuid.UUID) (int64, error) {
 	return last_seq, err
 }
 
+const getEventSeqByActionID = `-- name: GetEventSeqByActionID :one
+SELECT seq FROM events
+WHERE run_id = $1 AND payload ->> 'action_id' = $2::text
+`
+
+type GetEventSeqByActionIDParams struct {
+	RunID    uuid.UUID
+	ActionID string
+}
+
+func (q *Queries) GetEventSeqByActionID(ctx context.Context, arg GetEventSeqByActionIDParams) (int64, error) {
+	row := q.db.QueryRow(ctx, getEventSeqByActionID, arg.RunID, arg.ActionID)
+	var seq int64
+	err := row.Scan(&seq)
+	return seq, err
+}
+
 const insertEvent = `-- name: InsertEvent :one
 INSERT INTO events (run_id, seq, type, actor, payload)
 VALUES ($1, $2, $3, $4, $5)
@@ -60,6 +77,25 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) (Event
 		&i.Payload,
 		&i.CreatedAt,
 	)
+	return i, err
+}
+
+const instructionStats = `-- name: InstructionStats :one
+SELECT count(*)::int AS count,
+       coalesce(sum(char_length(payload ->> 'text')), 0)::int AS total_chars
+FROM events
+WHERE run_id = $1 AND type = 'instruction_received'
+`
+
+type InstructionStatsRow struct {
+	Count      int32
+	TotalChars int32
+}
+
+func (q *Queries) InstructionStats(ctx context.Context, runID uuid.UUID) (InstructionStatsRow, error) {
+	row := q.db.QueryRow(ctx, instructionStats, runID)
+	var i InstructionStatsRow
+	err := row.Scan(&i.Count, &i.TotalChars)
 	return i, err
 }
 

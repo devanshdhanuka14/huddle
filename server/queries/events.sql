@@ -17,3 +17,13 @@ SELECT * FROM events
 WHERE run_id = $1 AND seq > $2
 ORDER BY seq
 LIMIT $3;
+
+-- name: GetEventSeqByActionID :one
+SELECT seq FROM events
+WHERE run_id = $1 AND payload ->> 'action_id' = sqlc.arg(action_id)::text;
+
+-- name: InstructionStats :one
+SELECT count(*)::int AS count,
+       coalesce(sum(char_length(payload ->> 'text')), 0)::int AS total_chars
+FROM events
+WHERE run_id = $1 AND type = 'instruction_received';
