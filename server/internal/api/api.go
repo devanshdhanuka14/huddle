@@ -3,25 +3,27 @@ package api
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/devanshdhanuka14/huddle/server/internal/runs"
-	
 )
 
 // Server holds what every handler needs.
 type Server struct {
 	pool        *pgxpool.Pool
 	tokenSecret []byte
+	log         *slog.Logger
 }
 
-func New(pool *pgxpool.Pool, tokenSecret []byte) *Server {
-	return &Server{pool: pool, tokenSecret: tokenSecret}
+func New(pool *pgxpool.Pool, tokenSecret []byte, log *slog.Logger) *Server {
+	return &Server{pool: pool, tokenSecret: tokenSecret, log: log}
 }
 
-// Routes maps each method + path to its handler.
+// Routes maps each method + path to its handler, wrapped in request logging.
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/runs", s.createRun)
@@ -31,7 +33,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/runs/{id}/pause", s.changeStatus(runs.ActionPause))
 	mux.HandleFunc("POST /api/v1/runs/{id}/resume", s.changeStatus(runs.ActionResume))
 	mux.HandleFunc("POST /api/v1/runs/{id}/cancel", s.changeStatus(runs.ActionCancel))
-	return mux
+	return s.logRequests(mux)
 }
 
 // Error responses always have the same shape (plan Section 8.1):

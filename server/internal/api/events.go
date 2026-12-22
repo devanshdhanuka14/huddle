@@ -59,7 +59,7 @@ func (s *Server) listEvents(w http.ResponseWriter, r *http.Request) {
 		Limit: int32(limit + 1),
 	})
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal", "something went wrong")
+		s.internalError(w, r, err)
 		return
 	}
 

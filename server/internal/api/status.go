@@ -57,7 +57,7 @@ func (s *Server) changeStatus(action string) http.HandlerFunc {
 			writeError(w, http.StatusConflict, "run_finished", err.Error())
 			return
 		case err != nil:
-			writeError(w, http.StatusInternalServerError, "internal", "something went wrong")
+			s.internalError(w, r, err)
 			return
 		}
 		writeJSON(w, http.StatusOK, statusResponse{Status: res.Status, Seq: res.Seq})

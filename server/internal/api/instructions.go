@@ -74,7 +74,7 @@ func (s *Server) createInstruction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "instruction_budget", err.Error())
 		return
 	case err != nil:
-		writeError(w, http.StatusInternalServerError, "internal", "something went wrong")
+		s.internalError(w, r, err)
 		return
 	}
 

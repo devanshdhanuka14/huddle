@@ -77,7 +77,7 @@ func (s *Server) createRun(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "client_request_id_reused", err.Error())
 		return
 	case err != nil:
-		writeError(w, http.StatusInternalServerError, "internal", "something went wrong")
+		s.internalError(w, r, err)
 		return
 	}
 
@@ -123,7 +123,7 @@ func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal", "something went wrong")
+		s.internalError(w, r, err)
 		return
 	}
 

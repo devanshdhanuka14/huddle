@@ -38,7 +38,7 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request, runID uuid.UU
 		return "", false
 	}
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal", "something went wrong")
+		s.internalError(w, r, err)
 		return "", false
 	}
 

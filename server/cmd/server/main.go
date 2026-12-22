@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
@@ -26,6 +27,14 @@ func run() error {
 		return err
 	}
 
+	// JSON logs to stdout, at the level from LOG_LEVEL (debug, info, warn, error).
+	var level slog.Level
+	if err := level.UnmarshalText([]byte(cfg.LogLevel)); err != nil {
+		return fmt.Errorf("LOG_LEVEL: %w", err)
+	}
+	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level})).
+		With("service", "server")
+
 	ctx := context.Background()
 	pool, err := store.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
@@ -35,9 +44,9 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           api.New(pool, cfg.TokenSecret).Routes(),
+		Handler:           api.New(pool, cfg.TokenSecret, log).Routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	fmt.Println("listening on", cfg.HTTPAddr)
+	log.Info("listening", "addr", cfg.HTTPAddr)
 	return srv.ListenAndServe()
 }
