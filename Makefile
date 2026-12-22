@@ -6,7 +6,7 @@ COMPOSE    := docker compose -f deploy/compose.yaml
 MIGRATIONS := server/migrations
 CAP        ?= 1000000
 
-.PHONY: dev-deps dev-deps-down db-reset psql redis-cli migrate migrate-down migrate-status invite run
+.PHONY: dev-deps dev-deps-down db-reset psql redis-cli migrate migrate-down migrate-status invite run test
 
 # Start Postgres + Redis for daily development; waits until both are healthy.
 dev-deps:
@@ -49,3 +49,7 @@ invite:
 # Run the Go server locally (needs: make dev-deps).
 run:
 	cd server && go run ./cmd/server
+
+# Run all Go tests (database tests need: make dev-deps).
+test:
+	cd server && go test -count=1 ./...
