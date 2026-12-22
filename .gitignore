@@ -22,3 +22,6 @@ web/dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Personal notes (not part of the project)
+notes/
